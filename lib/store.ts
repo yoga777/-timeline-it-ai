@@ -1,6 +1,6 @@
 import { promises as fs } from "fs"; import path from "path"; import crypto from "crypto";
 import { neon } from "@neondatabase/serverless";
-import type { AppState } from "./types"; import { buildSeedState, SEED_VERSION } from "./seed";
+import type { AppState } from "./types"; import { buildSeedState, buildSeedEvents, SEED_VERSION } from "./seed";
 export { hashPassword } from "./seed";
 // ============================================================
 // Store: SELURUH state aplikasi = satu dokumen JSON (tabel app_state id=1).
@@ -37,7 +37,12 @@ async function supabaseSave(state:AppState):Promise<void>{ const res=await fetch
 async function fileLoad():Promise<AppState|null>{ try{ return JSON.parse(await fs.readFile(DB_FILE,"utf8")) as AppState; }catch{ return null; } }
 async function fileSave(state:AppState):Promise<void>{ await fs.mkdir(path.dirname(DB_FILE),{recursive:true}); await fs.writeFile(DB_FILE,JSON.stringify(state,null,2),"utf8"); }
 // ---------- API publik store ----------
-export async function loadState():Promise<AppState>{ let state:AppState|null; if(USING_NEON){ state=await neonLoad(); } else if(USING_SUPABASE){ state=await supabaseLoad(); } else { state=await fileLoad(); } if(!state||!Array.isArray(state.users)||!Array.isArray((state as any).events)){ state=buildSeedState(); await saveState(state); return state; } if((state.seedVersion??0)<SEED_VERSION){ state.seedVersion=SEED_VERSION; } if(!state.settings) state.settings={maintenance:false}; return state; }
+export async function loadState():Promise<AppState>{ let state:AppState|null; if(USING_NEON){ state=await neonLoad(); } else if(USING_SUPABASE){ state=await supabaseLoad(); } else { state=await fileLoad(); } if(!state||!Array.isArray(state.users)||!Array.isArray((state as any).events)){ state=buildSeedState(); await saveState(state); return state; } if((state.seedVersion??0)<SEED_VERSION){ // Migrasi seed: tambahkan event seed baru yang belum ada (cocokkan slug), data kurasi/RSS user TIDAK disentuh.
+   const ada=new Set(state.events.map((e:any)=>e.slug)); let ditambah=0;
+   for(const se of buildSeedEvents()){ if(!ada.has(se.slug)){ state.events.push(se); ditambah++; } }
+   if(ditambah>0) state.events.sort((a:any,b:any)=> b.date.localeCompare(a.date));
+   state.seedVersion=SEED_VERSION; await saveState(state);
+ } if(!state.settings) state.settings={maintenance:false}; return state; }
 export async function saveState(state:AppState):Promise<void>{ if(USING_NEON) await neonSave(state); else if(USING_SUPABASE) await supabaseSave(state); else await fileSave(state); }
 export async function mutate<T>(fn:(state:AppState)=>T):Promise<T>{ const state=await loadState(); const r=fn(state); await saveState(state); return r; }
 export function publicUser(u:any){ return {id:u.id,email:u.email,name:u.name,role:u.role,createdAt:u.createdAt}; }
