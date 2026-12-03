@@ -16,22 +16,23 @@ Web timeline update teknologi informasi, terutama AI: rilis model, tools/agent, 
 Akun demo TIDAK ditampilkan di halaman login.
 
 ## Stack
-Next.js 15 (App Router) + React 19 + TypeScript, tanpa dependency selain next/react/react-dom. Parser RSS ditulis manual. Sesi login = cookie bertanda tangan HMAC-SHA256 (stateless, aman di serverless). State aplikasi = 1 baris JSONB tabel `app_state` di Supabase via REST; bila env Supabase kosong, fallback ke file `data/db.json` (dev lokal).
+Next.js 15 (App Router) + React 19 + TypeScript. Parser RSS ditulis manual. Sesi login = cookie bertanda tangan HMAC-SHA256 (stateless, aman di serverless). State aplikasi = 1 baris JSONB tabel `app_state`. Backend dipilih otomatis berurutan: **Neon Postgres** (bila `DATABASE_URL` terisi, driver `@neondatabase/serverless`) → Supabase via REST (bila env Supabase terisi) → fallback file `data/db.json` (dev lokal).
 
-## Deploy Vercel + Supabase
+## Deploy Vercel + Neon
 1. Buat repo GitHub dari folder ini, lalu push.
 2. Di Vercel: **Add New → Project → Import** repo tersebut → Framework Next.js terdeteksi otomatis → Deploy.
-3. Buat project di Supabase (gratis) → **SQL Editor** → tempel isi `supabase/schema.sql` → **Run**.
-4. Di Vercel project: **Settings → Environment Variables** (Production), isi:
-   - `NEXT_PUBLIC_SUPABASE_URL` — URL project Supabase
-   - `SUPABASE_SERVICE_ROLE_KEY` — service role key Supabase (rahasia, hanya server)
+3. Hubungkan Neon: cara termudah lewat Vercel **Storage → Create Database → Neon** pada project ini (env `DATABASE_URL` terisi otomatis), atau buat database di Neon Console lalu salin connection string-nya. **Tabel `app_state` dibuat otomatis oleh aplikasi** saat pertama berjalan — tidak wajib menjalankan SQL manual (file `neon/schema.sql` tersedia bila ingin menyiapkan lebih dulu).
+4. Di Vercel project: **Settings → Environment Variables** (Production), pastikan terisi:
+   - `DATABASE_URL` — connection string Neon (otomatis bila memakai integrasi Vercel Storage; nama `POSTGRES_URL` dari integrasi juga dikenali)
    - `SESSION_SECRET` — string acak panjang untuk tanda tangan sesi
    - `CRON_SECRET` — string acak panjang; Vercel Cron mengirimnya otomatis sebagai header `Authorization: Bearer <CRON_SECRET>` ke `/api/fetch-rss`
    - `NEXT_PUBLIC_SITE_URL` — contoh `https://timeline.yogalab.my.id`
 5. **Redeploy** (Deployments → ⋯ → Redeploy) agar env terbaca.
 6. (Opsional) Pasang domain kustom `timeline.yogalab.my.id` di Settings → Domains.
 
-Verifikasi mode Supabase aktif: buat/setujui event di admin, buka di request/incognito terpisah — event harus tetap ada (bukti state tersimpan di DB, bukan file lokal).
+Alternatif Supabase tetap didukung: kosongkan `DATABASE_URL`, jalankan `supabase/schema.sql` di SQL Editor Supabase, lalu isi `NEXT_PUBLIC_SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY`.
+
+Verifikasi mode database aktif: buat/setujui event di admin, buka di request/incognito terpisah — event harus tetap ada (bukti state tersimpan di DB, bukan file lokal).
 
 ## Cara Kurasi
 1. Login di `/login` sebagai admin → diarahkan ke `/admin`.
@@ -42,6 +43,6 @@ Verifikasi mode Supabase aktif: buat/setujui event di admin, buka di request/inc
 ## Pengembangan Lokal
 ```bash
 npm install
-npm run dev   # http://localhost:3000 — tanpa env Supabase memakai data/db.json
+npm run dev   # http://localhost:3000 — tanpa env database memakai data/db.json
 npm run build
 ```
