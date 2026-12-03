@@ -9,6 +9,11 @@ Web timeline update teknologi informasi, terutama AI: rilis model, tools/agent, 
 - Dashboard kurasi di `/admin`: statistik, tombol Tarik RSS Sekarang, Setujui/Tolak/Hapus item pending, kelola item terbit, form tambah event manual.
 - Seed 44 event terbit (2022–2025): ChatGPT, GPT-4 s.d. GPT-5.1, Claude 1 s.d. Opus 4.5, Gemini 1.0 s.d. 3 Pro, Llama, DeepSeek R1, Grok 4, React 19, Next.js 15, NVIDIA Blackwell, CrowdStrike outage, dll — masing-masing dengan ringkasan & dampak buat developer dalam Bahasa Indonesia + link sumber.
 
+## Logo & SEO
+- Logo resmi: kotak rounded biru `#2563EB` + garis timeline putih dengan 3 titik (dulu, kini, nanti). File: `public/logo.svg` (lockup), `public/favicon.svg` + `app/icon.svg` (ikon tab), `app/apple-icon.tsx` (PNG 180×180 digenerate runtime), `public/site.webmanifest`.
+- Gambar pratinjau medsos: `app/opengraph-image.tsx` & `app/twitter-image.tsx` membangkitkan PNG 1200×630 saat runtime via `next/og` (tidak ada file biner di repo); cadangan statis `public/og-image.svg`.
+- SEO: metadata lengkap di `app/layout.tsx` (title template, deskripsi, keywords, canonical, OG/Twitter `summary_large_image`, theme-color, verifikasi Google via env `NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION`), JSON-LD `@graph` WebSite+Organization+CollectionPage, `app/sitemap.ts` dinamis (beranda + semua event terbit, revalidate 1 jam), `app/robots.ts` (melarang `/admin` `/login` `/api/`), metadata OG per event di `/event/[slug]`, dan `noindex` untuk halaman login & admin.
+
 ## Akun Demo (hanya untuk lokal/demo — ganti di produksi)
 - Admin: `admin@demo.id` / `admin123` (akses dashboard kurasi)
 - User: `user@demo.id` / `user123`
