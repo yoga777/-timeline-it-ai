@@ -1,0 +1,6 @@
+
+"use client"; import { Suspense, useState } from "react"; import { useSearchParams } from "next/navigation";
+function Form(){ const sp=useSearchParams(); const next=sp.get("next")||"/admin"; const [email,setEmail]=useState(""); const [pw,setPw]=useState(""); const [err,setErr]=useState(""); const [busy,setBusy]=useState(false);
+ async function submit(ev:any){ ev.preventDefault(); setBusy(true); setErr(""); const r=await fetch("/api/auth/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email,password:pw})}); const d=await r.json(); setBusy(false); if(!r.ok){ setErr(d.error||"Login gagal"); return; } location.href=next; }
+ return (<main className="wrap narrow"><p><a href="/">← Timeline</a></p><h1>Masuk</h1><p className="muted">Area kurasi hanya untuk admin.</p><form onSubmit={submit} className="form"><label>Email<input value={email} onChange={e=>setEmail(e.target.value)} type="email" required /></label><label>Kata sandi<input value={pw} onChange={e=>setPw(e.target.value)} type="password" required /></label>{err&&<p className="error">{err}</p>}<button className="btn primary" disabled={busy}>{busy?"Memproses…":"Masuk"}</button></form></main>); }
+export default function Login(){ return <Suspense><Form/></Suspense>; }

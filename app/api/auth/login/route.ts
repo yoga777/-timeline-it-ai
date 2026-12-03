@@ -1,0 +1,3 @@
+
+import { NextResponse } from "next/server"; import { loadState, hashPassword } from "@/lib/store"; import { setSessionCookie } from "@/lib/auth";
+export async function POST(req:Request){ const b=await req.json().catch(()=>null); if(!b?.email||!b?.password) return NextResponse.json({error:"Email dan kata sandi wajib diisi"},{status:400}); const s=await loadState(); const u=s.users.find(x=>x.email.toLowerCase()===String(b.email).toLowerCase()); if(!u||hashPassword(String(b.password),u.salt)!==u.passwordHash) return NextResponse.json({error:"Email atau kata sandi salah"},{status:401}); await setSessionCookie(u.id); return NextResponse.json({user:{id:u.id,email:u.email,name:u.name,role:u.role}}); }
