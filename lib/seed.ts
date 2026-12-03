@@ -2,7 +2,7 @@
 import crypto from "crypto";
 import type { AppState, TimelineEvent, User } from "./types";
 import data from "./seed_data.json";
-export const SEED_VERSION = 2;
+export const SEED_VERSION = 3;
 export function hashPassword(password: string, salt: string): string { return crypto.createHash("sha256").update(salt + ":" + password).digest("hex"); }
 function makeUser(email:string,name:string,password:string,role:User["role"]):User{ const salt=crypto.randomBytes(8).toString("hex"); return {id:"u_"+crypto.randomBytes(6).toString("hex"),email,name,passwordHash:hashPassword(password,salt),salt,role,createdAt:new Date().toISOString()}; }
 function slugBase(t:string){ return t.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,80)||"event"; }
